@@ -54,6 +54,19 @@
       if (!o.dataset.zhText) o.dataset.zhText = o.textContent;
       o.textContent = ja ? o.dataset.jaText : o.dataset.zhText;
     });
+    /* at home / HOME'S links: Chinese (Google-translated) pages in zh mode,
+       the original Japanese pages in ja mode. */
+    document.querySelectorAll('a[href*=".translate.goog"], a[data-zh-href]').forEach(function (a) {
+      if (!a.dataset.zhHref) a.dataset.zhHref = a.getAttribute("href");
+      if (!ja) { a.setAttribute("href", a.dataset.zhHref); return; }
+      try {
+        var u = new URL(a.dataset.zhHref);
+        var host = u.hostname.replace(/\.translate\.goog$/, "").replace(/-/g, ".");
+        var keep = [];
+        u.searchParams.forEach(function (v, k) { if (k.indexOf("_x_tr_") !== 0) keep.push(k + "=" + encodeURIComponent(v)); });
+        a.setAttribute("href", "https://" + host + u.pathname + (keep.length ? "?" + keep.join("&") : ""));
+      } catch (e) {}
+    });
   }
 
   function initLang() {
@@ -136,7 +149,9 @@
     var carParam = params.get("car");
     var messageEl = document.getElementById("message");
     if (carParam && messageEl && !messageEl.value) {
-      messageEl.value = "想詢問車款：" + carParam + "\n借車日期時間：\n還車日期時間：\n";
+      messageEl.value = document.documentElement.getAttribute("lang") === "ja"
+        ? "お問い合わせ車種：" + carParam + "\n貸出日時：\n返却日時：\n"
+        : "想詢問車款：" + carParam + "\n借車日期時間：\n還車日期時間：\n";
     }
 
     /* Pre-fill study-abroad region / school type from a link like
