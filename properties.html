@@ -13,14 +13,14 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="https://gbhouse.co/properties.html">
-<title data-ja-text="物件情報｜大阪の不動産検索｜GB商事合同会社">物件情報｜大阪買房、日本不動產搜尋｜GB商事合同会社</title>
-<meta name="description" content="整理at home、HOME'S、神居秒算等日本主要不動產平台連結，可依類別搜尋大阪購屋與租屋物件。台灣人日本買房、大阪買房找GB商事合同会社。" data-ja-content="at home、HOME'S、神居秒算など主要不動産ポータルサイトへのリンク集。大阪エリアの購入・賃貸物件をカテゴリー別に検索できます。台湾の方の日本・大阪での不動産購入はGB商事合同会社へ。">
+<title data-ja-text="大阪の賃貸・売買物件｜中国語対応｜GB商事合同会社">大阪租屋・買房物件｜台灣人中文服務｜GB商事合同会社</title>
+<meta name="description" content="GB商事合同会社招租與販賣中的大阪物件，可查看照片與詳細條件；另整理at home、HOME'S、神居秒算等日本不動產平台連結。公司位於大阪市生野區桃谷，以中文服務台灣人。" data-ja-content="GB商事合同会社の募集中・販売中の大阪の物件を、写真と詳しい条件でご覧いただけます。at home、HOME'S、神居秒算など不動産ポータルへのリンクも掲載。大阪市生野区桃谷の中国語対応不動産会社です。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GB商事合同会社">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:url" content="https://gbhouse.co/properties.html">
-<meta property="og:title" content="物件情報｜大阪買房、日本不動產搜尋｜GB商事合同会社">
-<meta property="og:description" content="整理at home、HOME'S、神居秒算等日本主要不動產平台連結，可依類別搜尋大阪購屋與租屋物件。台灣人日本買房、大阪買房找GB商事合同会社。">
+<meta property="og:title" content="大阪租屋・買房物件｜台灣人中文服務｜GB商事合同会社">
+<meta property="og:description" content="GB商事合同会社招租與販賣中的大阪物件，可查看照片與詳細條件；另整理at home、HOME'S、神居秒算等日本不動產平台連結。公司位於大阪市生野區桃谷，以中文服務台灣人。">
 <meta property="og:image" content="https://gbhouse.co/office.jpg">
 <meta property="og:image:alt" content="GB商事合同会社 大阪辦公室">
 <meta name="twitter:card" content="summary_large_image">
@@ -109,7 +109,7 @@
       <h2><span data-zh>本公司招租・販賣中物件</span><span data-ja>当社の賃貸・売買物件</span></h2>
       <p><span data-zh>點選物件即可查看照片與詳細條件。</span><span data-ja>物件を選ぶと、写真と詳しい条件をご覧いただけます。</span></p>
     </div>
-    <div class="gl-filter" role="group" aria-label="物件篩選">
+    <div class="gl-filter" role="group" aria-label="物件篩選" data-ja-aria-label="物件の絞り込み">
       <button type="button" data-filter="all" aria-pressed="true"><span data-zh>全部</span><span data-ja>すべて</span> <b></b></button>
       <button type="button" data-filter="rent" aria-pressed="false"><span data-zh>租屋</span><span data-ja>賃貸</span> <b></b></button>
       <button type="button" data-filter="sale" aria-pressed="false"><span data-zh>買賣</span><span data-ja>売買</span> <b></b></button>
@@ -185,7 +185,7 @@
       var list = (d.documents||[]).map(plain).sort(function(a,b){ return a.order-b.order; }).filter(function(p){ return img(p.data); });
       if(!list.length) return;
       var main = box.querySelector('.gl-main'), strip = box.querySelector('.gl-thumbs');
-      strip.innerHTML = list.map(function(p){ return '<img src="'+p.data+'" alt="'+(p.plan?'間取り図':'写真')+'">'; }).join('');
+      strip.innerHTML = list.map(function(p){ return '<img src="'+p.data+'" alt="'+(document.documentElement.lang==='ja' ? (p.plan?'間取り図':'写真') : (p.plan?'格局圖':'照片'))+'">'; }).join('');
       var thumbs = strip.querySelectorAll('img');
       function show(i){ main.src = list[i].data; thumbs.forEach(function(t,k){ t.classList.toggle('on', k===i); }); }
       thumbs.forEach(function(t,i){ t.onclick = function(){ show(i); }; });

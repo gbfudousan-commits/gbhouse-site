@@ -32,7 +32,7 @@
 - [首頁](https://gbhouse.co/): 公司服務總覽與合作流程
 - [公司介紹](https://gbhouse.co/about.html): 公司理念、服務項目、公司資訊
 - [常見問題](https://gbhouse.co/faq.html): 台灣人在日本買房、交易流程等問答（中日文）
-- [物件情報](https://gbhouse.co/properties.html): 日本主要不動產搜尋平台分類連結
+- [物件情報](https://gbhouse.co/properties.html): 本公司招租與販賣中的物件（照片與詳細條件），以及日本主要不動產搜尋平台分類連結
 - [日本移民](https://gbhouse.co/immigration.html): 移住日本的規劃方向（一般性資訊）
 - [租車服務](https://gbhouse.co/car-rental.html): 大阪租車車款、費用與保險
 - [包車服務](https://gbhouse.co/charter-bus.html): 日本全國包車與機場接送
