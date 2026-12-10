@@ -67,10 +67,135 @@
   <div class="wrap">
     <p class="breadcrumb"><a href="index.html"><span data-zh>首頁</span><span data-ja>ホーム</span></a> / <span data-zh>物件情報</span><span data-ja>物件情報</span></p>
     <p class="eyebrow"><span data-zh>PROPERTY LISTINGS</span><span data-ja>PROPERTY LISTINGS</span></p>
-    <h1><span data-zh>依需求分類，直達日本大眾找房平台</span><span data-ja>目的別に、日本の主要ポータルへ直接アクセス</span></h1>
-    <p><span data-zh>我們不重複刊登物件，而是整理最常被使用、更新速度最快的日本不動產平台，並依照購屋／租屋等目的分類，讓您能第一時間看到最新、最完整的物件資訊。</span><span data-ja>物件情報を独自掲載するのではなく、更新頻度が高く広く使われている不動産ポータルを目的別に整理しました。最新かつ網羅的な物件情報にすぐアクセスいただけます。</span></p>
+    <h1><span data-zh>大阪招租・販賣物件</span><span data-ja>大阪の賃貸・売買物件</span></h1>
+    <p><span data-zh>本公司目前招租與販賣中的物件，以及依目的分類的日本主要不動產平台連結。</span><span data-ja>当社の募集中・販売中物件と、目的別に整理した主要不動産ポータルへのリンクをご案内します。</span></p>
   </div>
 </section>
+
+<!-- ===== 自社物件（社內系統自動同步） ===== -->
+<style>
+#gb-listings .gl-group{margin-bottom:44px}
+#gb-listings .gl-group h3{font-size:20px;margin-bottom:18px}
+#gb-listings .gl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px}
+.gl-card{background:var(--card);border:1px solid var(--line);cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.gl-card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(11,132,190,.18)}
+.gl-card img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.gl-body{padding:14px 18px 18px;display:block}
+.gl-body span.gl-line{display:block;font-size:13.5px;color:var(--stone)}
+.gl-title{display:block;font-weight:700;font-size:16px;line-height:1.5;margin-bottom:4px}
+.gl-price{display:block;color:var(--seal-deep);font-weight:700;font-size:20px;margin-bottom:4px}
+#gl-modal{position:fixed;inset:0;background:rgba(10,25,40,.72);z-index:2147483600;display:none;overflow-y:auto;padding:24px 12px}
+#gl-modal.open{display:block}
+.gl-box{background:#fff;max-width:860px;margin:0 auto;padding:22px;position:relative}
+.gl-close{position:sticky;top:0;float:right;border:1px solid var(--line-deep);background:#fff;font-size:22px;line-height:1;padding:6px 12px;cursor:pointer;z-index:2}
+.gl-main{width:100%;height:min(58vh,520px);object-fit:contain;background:var(--paper-alt);clear:both}
+.gl-thumbs{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.gl-thumbs img{width:86px;height:64px;object-fit:cover;cursor:pointer;flex:none;border:2px solid transparent}
+.gl-thumbs img.on{border-color:var(--indigo)}
+.gl-table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+.gl-table th,.gl-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.gl-table th{background:var(--paper-alt);width:30%;font-weight:700}
+.gl-company{font-size:12.5px;color:var(--stone);border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+.gl-actions{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<section id="gb-listings">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">GB HOUSE</p>
+      <h2><span data-zh>本公司招租・販賣中物件</span><span data-ja>当社の賃貸・売買物件</span></h2>
+      <p><span data-zh>點選物件即可查看照片與詳細條件。</span><span data-ja>物件を選ぶと、写真と詳しい条件をご覧いただけます。</span></p>
+    </div>
+    <p id="gl-status"><span data-zh>物件讀取中…</span><span data-ja>読み込み中…</span></p>
+    <div class="gl-group" id="gl-rent" hidden><h3><span data-zh>招租中</span><span data-ja>賃貸募集中</span></h3><div class="gl-grid"></div></div>
+    <div class="gl-group" id="gl-sale" hidden><h3><span data-zh>販賣中</span><span data-ja>販売中</span></h3><div class="gl-grid"></div></div>
+  </div>
+</section>
+<div id="gl-modal" role="dialog" aria-modal="true"><div class="gl-box"></div></div>
+<script>
+(function(){
+  var BASE = 'https://firestore.googleapis.com/v1/projects/gb-progress-tracker/databases/(default)/documents/public_listings';
+  var KEY = 'key=AIzaSyAhnGJHYsAvgfVuWtAKR-6MbDcyzVh7DnA';
+  var items = {};
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function bi(zh, ja){ return '<span data-zh>'+zh+'</span><span data-ja>'+ja+'</span>'; }
+  function img(src){ return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(src||'') ? src : ''; }
+  function plain(doc){
+    var o = {id: doc.name.split('/').pop()}, f = doc.fields || {};
+    Object.keys(f).forEach(function(k){ var v = f[k]; o[k] = v.stringValue !== undefined ? v.stringValue : v.integerValue !== undefined ? Number(v.integerValue) : v.doubleValue !== undefined ? v.doubleValue : v.booleanValue; });
+    return o;
+  }
+  function get(url){ return fetch(url).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
+  function price(x){
+    var raw = String(x.price||'').trim(), n = Number(raw.replace(/[,，]/g,''));
+    if(!n) return esc(raw);
+    if(x.kind==='sale') return esc(n.toLocaleString('ja-JP'))+bi('萬日圓','万円');
+    return esc(n.toLocaleString('ja-JP'))+bi('日圓／月','円／月');
+  }
+  function access(x){ var w = String(x.walk||'').replace(/分.*$/,''); return esc(x.station)+(w ? ' '+bi('步行','徒歩')+esc(w)+bi('分鐘','分') : ''); }
+
+  function card(x){
+    return '<button type="button" class="gl-card" data-id="'+esc(x.id)+'">'
+      + '<img src="'+img(x.cover)+'" alt="'+esc(x.title)+'" loading="lazy">'
+      + '<span class="gl-body"><span class="gl-title">'+esc(x.title)+'</span><span class="gl-price">'+price(x)+'</span>'
+      + '<span class="gl-line">'+esc(x.area)+'</span><span class="gl-line">'+access(x)+'</span>'
+      + '<span class="gl-line">'+esc(x.layout)+'・'+esc(x.size)+'㎡・'+esc(x.built)+bi('建','築')+'</span></span></button>';
+  }
+
+  function open(id){
+    var x = items[id]; if(!x) return;
+    var modal = $('gl-modal'), box = modal.firstElementChild;
+    var rows = [
+      [bi('價格／租金','価格・賃料'), price(x)], [bi('地區','所在地'), esc(x.area)], [bi('交通','交通'), access(x)],
+      [bi('物件種類','物件種目'), esc(x.type)], [bi('格局','間取り'), esc(x.layout)], [bi('面積','面積'), esc(x.size)+'㎡'],
+      [bi('築年月','築年月'), esc(x.built)], [bi('構造','構造・階建'), esc(x.structure)], [bi('管理費','管理費・共益費'), esc(x.mgmtFee)],
+      [bi('押金／禮金','敷金・礼金'), esc(x.deposit)], [bi('停車場','駐車場'), esc(x.parking)], [bi('現況','現況'), esc(x.status)],
+      [bi('入住／交屋','入居・引渡'), esc(x.moveIn)], [bi('契約期間','契約期間'), esc(x.period)], [bi('交易型態','取引態様'), esc(x.torihiki)],
+      [bi('備註','備考'), esc(x.note).replace(/\n/g,'<br>')],
+      [bi('資料更新日','情報更新日'), x.updatedAt ? new Date(x.updatedAt).toLocaleDateString('ja-JP') : '']
+    ].filter(function(r){ return r[1]; });
+    box.innerHTML = '<button type="button" class="gl-close" aria-label="close">×</button><h3>'+esc(x.title)+'</h3>'
+      + '<img class="gl-main" src="'+img(x.cover)+'" alt=""><div class="gl-thumbs"></div>'
+      + '<table class="gl-table">'+rows.map(function(r){ return '<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>'; }).join('')+'</table>'
+      + '<div class="gl-actions"><a class="btn btn-primary" href="https://line.me/R/ti/p/%40381wtasq" target="_blank" rel="noopener">'+bi('用 LINE 詢問','LINEで問い合わせる')+'</a>'
+      + '<a class="btn btn-ghost" href="contact.html">'+bi('填表單聯絡','フォームで問い合わせる')+'</a></div>'
+      + '<p class="gl-company">GB商事合同会社　大阪府知事(1)第65476号<br>〒544-0034 大阪市生野区桃谷1-13-17桃谷駅前ビル302号室　TEL 06-6734-5211</p>';
+    box.dataset.id = id;
+    modal.classList.add('open'); document.body.style.overflow = 'hidden';
+    box.querySelector('.gl-close').onclick = close;
+    get(BASE+'/'+encodeURIComponent(id)+'/photos?pageSize=30&'+KEY).then(function(d){
+      if(box.dataset.id !== id) return;
+      var list = (d.documents||[]).map(plain).sort(function(a,b){ return a.order-b.order; }).filter(function(p){ return img(p.data); });
+      if(!list.length) return;
+      var main = box.querySelector('.gl-main'), strip = box.querySelector('.gl-thumbs');
+      strip.innerHTML = list.map(function(p){ return '<img src="'+p.data+'" alt="'+(p.plan?'間取り図':'写真')+'">'; }).join('');
+      var thumbs = strip.querySelectorAll('img');
+      function show(i){ main.src = list[i].data; thumbs.forEach(function(t,k){ t.classList.toggle('on', k===i); }); }
+      thumbs.forEach(function(t,i){ t.onclick = function(){ show(i); }; });
+      show(0);
+    }).catch(function(){});
+  }
+  function close(){ $('gl-modal').classList.remove('open'); document.body.style.overflow = ''; if(location.hash.indexOf('#p=')===0) history.replaceState(null,'',location.pathname); }
+  $('gl-modal').addEventListener('click', function(e){ if(e.target.id==='gl-modal') close(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+  $('gb-listings').addEventListener('click', function(e){ var c = e.target.closest('.gl-card'); if(c) open(c.dataset.id); });
+
+  get(BASE+'?pageSize=100&'+KEY).then(function(d){
+    var list = (d.documents||[]).map(plain).sort(function(a,b){ return (b.updatedAt||0)-(a.updatedAt||0); });
+    ['rent','sale'].forEach(function(kind){
+      var mine = list.filter(function(x){ return x.kind===kind; });
+      if(!mine.length) return;
+      var g = $('gl-'+kind); g.hidden = false; g.querySelector('.gl-grid').innerHTML = mine.map(card).join('');
+    });
+    list.forEach(function(x){ items[x.id] = x; });
+    if(list.length) $('gl-status').hidden = true;
+    else $('gl-status').innerHTML = bi('目前沒有刊登中的物件，歡迎直接告訴我們您的需求。','現在掲載中の物件はありません。ご希望条件をお知らせください。');
+    var m = location.hash.match(/^#p=(.+)$/); if(m) open(decodeURIComponent(m[1]));
+  }).catch(function(){
+    $('gl-status').innerHTML = bi('物件暫時無法讀取，請稍後再試或直接聯絡我們。','物件情報を読み込めませんでした。時間をおいて再度お試しください。');
+  });
+})();
+</script>
 
 <section>
   <div class="wrap">
