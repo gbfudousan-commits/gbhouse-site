@@ -92,6 +92,16 @@
 .gl-box{background:#fff;max-width:860px;margin:0 auto;padding:22px;position:relative}
 .gl-close{position:sticky;top:0;float:right;border:1px solid var(--line-deep);background:#fff;font-size:22px;line-height:1;padding:6px 12px;cursor:pointer;z-index:2}
 .gl-main{width:100%;height:min(58vh,520px);object-fit:contain;background:var(--paper-alt);clear:both}
+.gl-stage{position:relative;clear:both}
+.gl-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;background:rgba(10,25,40,.45);color:#fff;font-size:30px;line-height:1;cursor:pointer;display:none;z-index:1}
+.gl-nav:hover{background:rgba(10,25,40,.7)}
+.gl-prev{left:0}.gl-next{right:0}
+.gl-count{position:absolute;right:8px;bottom:8px;background:rgba(10,25,40,.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:10px}
+.gl-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gl-heart{flex:none;border:1px solid var(--line-deep);background:#fff;border-radius:20px;padding:6px 14px;font-size:14px;cursor:pointer;color:var(--stone)}
+.gl-heart .h{color:#999;font-size:18px;vertical-align:-1px}
+.gl-heart.on{border-color:#e0446a;color:#e0446a}
+.gl-heart.on .h{color:#e0446a}
 .gl-thumbs{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
 .gl-thumbs img{width:86px;height:64px;object-fit:cover;cursor:pointer;flex:none;border:2px solid transparent}
 .gl-thumbs img.on{border-color:var(--indigo)}
@@ -162,6 +172,8 @@
       + '<span class="gl-line">'+esc(x.layout)+'・'+esc(x.size)+'㎡・'+esc(x.built)+bi('建','築')+'</span></span></button>';
   }
 
+  /* 傳給 Google Analytics：看有多少人點開物件、按愛心（只送物件名稱，不含個資） */
+  function track(name, x){ try{ if(window.gtag) gtag('event', name, {property_id: x.id, property_title: String(x.title||'').slice(0,80)}); }catch(e){} }
   function open(id){
     var x = items[id]; if(!x) return;
     var modal = $('gl-modal'), box = modal.firstElementChild;
@@ -174,8 +186,11 @@
       [bi('備註','備考'), esc(x.note).replace(/\n/g,'<br>')],
       [bi('資料更新日','情報更新日'), x.updatedAt ? new Date(x.updatedAt).toLocaleDateString('ja-JP') : '']
     ].filter(function(r){ return r[1]; });
-    box.innerHTML = '<button type="button" class="gl-close" aria-label="close">×</button><h3>'+esc(x.title)+'</h3>'
-      + '<img class="gl-main" src="'+img(x.cover)+'" alt=""><div class="gl-thumbs"></div>'
+    box.innerHTML = '<button type="button" class="gl-close" aria-label="close">×</button><div class="gl-head"><h3>'+esc(x.title)+'</h3>'
+      + '<button type="button" class="gl-heart" aria-pressed="false"><span class="h">♡</span> <span>'+bi('喜歡','お気に入り')+'</span></button></div>'
+      + '<div class="gl-stage"><img class="gl-main" src="'+img(x.cover)+'" alt="">'
+      + '<button type="button" class="gl-nav gl-prev" aria-label="prev">‹</button><button type="button" class="gl-nav gl-next" aria-label="next">›</button><span class="gl-count" hidden></span></div>'
+      + '<div class="gl-thumbs"></div>'
       + '<table class="gl-table">'+rows.map(function(r){ return '<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>'; }).join('')+'</table>'
       + '<div class="gl-actions"><a class="btn btn-primary" href="https://line.me/R/ti/p/%40381wtasq" target="_blank" rel="noopener">'+bi('用 LINE 詢問','LINEで問い合わせる')+'</a>'
       + '<a class="btn btn-ghost" href="contact.html">'+bi('填表單聯絡','フォームで問い合わせる')+'</a></div>'
@@ -183,6 +198,16 @@
     box.dataset.id = id;
     modal.classList.add('open'); document.body.style.overflow = 'hidden';
     box.querySelector('.gl-close').onclick = close;
+    track('property_view', x);
+    var heart = box.querySelector('.gl-heart'), hk = 'gb-like-'+id;
+    function liked(){ try{ return localStorage.getItem(hk)==='1'; }catch(e){ return heart.classList.contains('on'); } }
+    function paint(on){ heart.classList.toggle('on', on); heart.setAttribute('aria-pressed', on?'true':'false'); heart.querySelector('.h').textContent = on ? '♥' : '♡'; }
+    paint(liked());
+    heart.onclick = function(){
+      var on = !liked(); paint(on);
+      try{ if(on) localStorage.setItem(hk,'1'); else localStorage.removeItem(hk); }catch(e){}
+      track(on ? 'property_like' : 'property_unlike', x);
+    };
     getAll(BASE+'/'+encodeURIComponent(id)+'/photos?pageSize=30&'+KEY).then(function(d){
       if(box.dataset.id !== id) return;
       var list = (d.documents||[]).map(plain).sort(function(a,b){ return a.order-b.order; }).filter(function(p){ return img(p.data); });
@@ -190,14 +215,32 @@
       var main = box.querySelector('.gl-main'), strip = box.querySelector('.gl-thumbs');
       strip.innerHTML = list.map(function(p){ return '<img src="'+p.data+'" alt="'+(document.documentElement.lang==='ja' ? (p.plan?'間取り図':'写真') : (p.plan?'格局圖':'照片'))+'">'; }).join('');
       var thumbs = strip.querySelectorAll('img');
-      function show(i){ main.src = list[i].data; thumbs.forEach(function(t,k){ t.classList.toggle('on', k===i); }); }
+      var cur = 0, prev = box.querySelector('.gl-prev'), next = box.querySelector('.gl-next'), cnt = box.querySelector('.gl-count');
+      function show(i){
+        cur = (i + list.length) % list.length; main.src = list[cur].data;
+        thumbs.forEach(function(t,k){ t.classList.toggle('on', k===cur); });
+        if(thumbs[cur] && thumbs[cur].scrollIntoView) thumbs[cur].scrollIntoView({block:'nearest',inline:'nearest'});
+        cnt.textContent = (cur+1)+' / '+list.length;
+      }
       thumbs.forEach(function(t,i){ t.onclick = function(){ show(i); }; });
+      if(list.length > 1){
+        prev.style.display = next.style.display = 'block'; cnt.hidden = false;
+        prev.onclick = function(){ show(cur-1); }; next.onclick = function(){ show(cur+1); };
+        var sx = null, stage = box.querySelector('.gl-stage');
+        stage.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; }, {passive:true});
+        stage.addEventListener('touchend', function(e){ if(sx===null) return; var dx = e.changedTouches[0].clientX - sx; sx = null; if(Math.abs(dx) > 40) show(cur + (dx<0 ? 1 : -1)); });
+        box._nav = function(d){ show(cur+d); };
+      }
       show(0);
     }).catch(function(){});
   }
   function close(){ $('gl-modal').classList.remove('open'); document.body.style.overflow = ''; if(location.hash.indexOf('#p=')===0) history.replaceState(null,'',location.pathname); }
   $('gl-modal').addEventListener('click', function(e){ if(e.target.id==='gl-modal') close(); });
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Escape') close();
+    var b = $('gl-modal').firstElementChild;
+    if($('gl-modal').classList.contains('open') && b._nav){ if(e.key==='ArrowLeft') b._nav(-1); else if(e.key==='ArrowRight') b._nav(1); }
+  });
   $('gb-listings').addEventListener('click', function(e){ var c = e.target.closest('.gl-card'); if(c) open(c.dataset.id); });
 
   var filter = 'all', loaded = false;
